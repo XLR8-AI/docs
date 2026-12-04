@@ -96,8 +96,7 @@
           {
             "group": "System API",
             "pages": [
-              "api-reference/overview",
-              "POST /system-api/v1/generate-content-sections"
+              "api-reference/overview"
             ]
           }
         ],
