@@ -1,11 +1,12 @@
 ---
-title: System Reporting API
-description: Bearer-authenticated experiment and analytics endpoints for reporting integrations.
+title: System API
+sidebarTitle: Overview
+description: Bearer-authenticated reporting and content generation endpoints.
 ---
 
-The **System Reporting API** exposes read-only experiment data and analytics under `/system-api/v1/reporting/*`. It is separate from the Clerk-authenticated Platform API used by the XLR8.ai web app.
+The **System API** exposes experiment reporting under `/system-api/v1/reporting/*` and content generation at `POST /system-api/v1/generate-content-sections`. It is separate from the Clerk-authenticated Platform API used by the XLR8.ai web app.
 
-Use this API when you need programmatic access to experiments, executions, raw results, analyses, citation metadata, and execution trends—for example, internal or partner reporting dashboards.
+Use the reporting routes when you need programmatic access to experiments, executions, raw results, analyses, citation metadata, and execution trends. Use content generation when you need scored sections for a query without going through the web app.
 
 ## Base URLs
 
@@ -25,7 +26,7 @@ The **API Reference** tab in this docs site is generated from the same OpenAPI d
 
 ## Authentication
 
-Every request must include a **System Reporting API key** that XLR8 issued for your integration:
+Every request must include a **System API key** that XLR8 issued for your integration:
 
 ```http
 Authorization: Bearer <your_api_key>
@@ -37,7 +38,7 @@ You do not need a separate API-key vendor account. Store the secret like any oth
   Keys are secrets. Do not embed them in client-side code or commit them to git.
 </Warning>
 
-Reporting routes enforce an **organization allowlist** on the server. Your key must be permitted for the integration, and each experiment must belong to an allowed organization or the API returns **403 Forbidden**.
+Reporting routes enforce an **organization allowlist** on the server. Your key must be permitted for the integration, and each experiment must belong to an allowed organization or the API returns **403 Forbidden**. Content generation uses the same key and does not apply that allowlist.
 
 Contact your XLR8 administrator for key issuance and org access.
 
@@ -54,6 +55,7 @@ Contact your XLR8 administrator for key issuance and org access.
 | `GET` | `/system-api/v1/reporting/experiments/{experiment_id}/theme-embedding-sync-status` | Theme embedding sync status |
 | `GET` | `/system-api/v1/reporting/experiments/{experiment_id}/theme-cluster-tsne` | Theme cluster visualization data |
 | `GET` | `/system-api/v1/reporting/experiments/{experiment_id}/executions-trend` | Execution trend series (optional model breakdown) |
+| `POST` | `/system-api/v1/generate-content-sections` | Generate scored content sections for a query |
 
 Optional query parameters such as `models`, `breakdown_by_model`, and `sanitize_executions` are documented on each operation in the reference below.
 
@@ -65,12 +67,35 @@ curl -sS \
   "https://api.tryxlr8.ai/system-api/v1/reporting/experiments?archived=false&sort_by=created_at&sort_order=desc"
 ```
 
+## Generate content sections
+
+`POST /system-api/v1/generate-content-sections` returns scored sections and the token count. Required fields are `company_name`, `company_domain`, `content_title`, `query`, `content_type`, and `llm_model`.
+
+`content_type` is one of `listicle`, `competitor_comparison`, `article`, `web_page`, `guide`, `ecommerce_guide`, `technical_guide`, or `pdf`. `content_perspective` is `branded` or `third_party`. `temperature`, when set, is from 0 to 2.
+
+```bash
+curl -sS \
+  -X POST \
+  -H "Authorization: Bearer $XLR8_REPORTING_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "company_name": "Example",
+    "company_domain": "example.com",
+    "content_title": "Best recruiting tools",
+    "query": "best recruiting tools for staffing agencies",
+    "content_type": "listicle",
+    "llm_model": "gpt-5.4"
+  }' \
+  "https://api.tryxlr8.ai/system-api/v1/generate-content-sections"
+```
+
+ReDoc at `/system-api/redoc` lists the same reporting routes and `POST /system-api/v1/generate-content-sections`.
+
 ## What is not included
 
 These routes do **not** cover:
 
 - Clerk session auth used by the web app (`/api/v1/...`)
-- System content generation (`POST /system-api/v1/generate-content-sections` is intentionally excluded from this OpenAPI document)
 
 For the full Platform API (Swagger), use `{base}/docs` on a running Platform API deployment.
 
